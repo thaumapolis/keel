@@ -7,7 +7,7 @@ underwater at that angle, and the ship rolls under the moment that produces.
 
 <!-- Front page image: docs/thumb.png -->
 
-**[▶ Play it live](https://raw.githack.com/thaumapolis/keel/main/index.html)** · [![check](https://github.com/thaumapolis/keel/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/thaumapolis/keel/actions/workflows/check.yml)
+**[▶ Play it live](https://thaumapolis.github.io/keel/)** · [![check](https://github.com/thaumapolis/keel/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/thaumapolis/keel/actions/workflows/check.yml)
 
 ![The ship heeled over: the cyan waterline ring, the buoyancy (blue) and gravity
 (gold) markers, the righting-arm readout, and the sea meeting the sky at the horizon.](docs/thumb.png)
