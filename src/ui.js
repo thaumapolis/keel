@@ -12,7 +12,9 @@
 // init() and the module body is inert until a browser calls it. Keeping the check
 // exhaustive -- importing ui.js like everything else -- is worth the small wrapper;
 // excluding it would reopen the exact hole the check exists to close.
-import { camera } from "./view3d.js";
+import { camera, renderScene } from "./view3d.js";
+import { DEG, rightingArm } from "./stability.js";
+import { currentFrame, rebuildHydrostatics, state, step } from "./app.js";
 
 const hasDom = typeof document !== "undefined";
 const el = (id) => document.getElementById(id);
