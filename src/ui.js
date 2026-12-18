@@ -45,10 +45,9 @@ function sizeCanvas(canvas, ctx) {
   const rect = canvas.getBoundingClientRect();
   const cssW = Math.max(1, rect.width);
   const cssH = Math.max(1, rect.height);
-  // devicePixelRatio can be null (observed in this Firefox), and `null || 1` is 1
-  // but Math.min(null, 2) is 0; guard to a real positive number before multiplying.
-  const rawDpr = Number(window.devicePixelRatio);
-  const dpr = Math.min(rawDpr > 0 ? rawDpr : 1, 2);
+  // One definition of the ratio, shared with the stroke widths and the font
+  // sizes below, because they are the same fact about the display.
+  const dpr = pixelRatio();
   canvas.width = Math.round(cssW * dpr);
   canvas.height = Math.round(cssH * dpr);
   return { cssW, cssH };
@@ -138,16 +137,16 @@ function paintCurve() {
   const Y = (gz) => pad.t + plotH * 0.5 - (gz / maxGz) * (plotH * 0.5);
 
   // zero line and axes
-  ctx.strokeStyle = "#3a4c66"; ctx.lineWidth = 1.5 * devicePixelRatio();
+  ctx.strokeStyle = "#3a4c66"; ctx.lineWidth = 1.5 * pixelRatio();
   ctx.beginPath(); ctx.moveTo(pad.l, Y(0)); ctx.lineTo(W - pad.r, Y(0)); ctx.stroke();
-  ctx.fillStyle = "#9fb0c4"; ctx.font = `${12 * devicePixelRatio()}px system-ui`;
+  ctx.fillStyle = "#9fb0c4"; ctx.font = `${12 * pixelRatio()}px system-ui`;
   ctx.fillText("0", pad.l - 22, Y(0) + 4);
   ctx.fillText(`+${maxGz.toFixed(2)}m`, 4, pad.t + 10);
   ctx.fillText(`-${maxGz.toFixed(2)}m`, 4, H - pad.b);
   ctx.fillText("heel →", W - pad.r - 46, H - 8);
 
   // curve
-  ctx.strokeStyle = "#7ec8f0"; ctx.lineWidth = 2.5 * devicePixelRatio();
+  ctx.strokeStyle = "#7ec8f0"; ctx.lineWidth = 2.5 * pixelRatio();
   ctx.beginPath();
   for (let i = 0; i < samples.length; i += 1) {
     const x = X(samples[i].angleDeg), y = Y(samples[i].gz);
@@ -160,15 +159,26 @@ function paintCurve() {
   const cur = rightingArm(state.hull, state.heelDeg * DEG, state.KG, state.volume);
   if (cur !== null && cur.failure === undefined) {
     ctx.fillStyle = "#ffd878";
-    ctx.beginPath(); ctx.arc(hx, Y(cur.gz), 4 * devicePixelRatio(), 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(hx, Y(cur.gz), 4 * pixelRatio(), 0, Math.PI * 2); ctx.fill();
   }
-  ctx.strokeStyle = "#ffd87855"; ctx.lineWidth = devicePixelRatio();
+  ctx.strokeStyle = "#ffd87855"; ctx.lineWidth = pixelRatio();
   ctx.beginPath(); ctx.moveTo(hx, pad.t); ctx.lineTo(hx, H - pad.b); ctx.stroke();
 }
 
-function devicePixelRatio() {
+/**
+ * Device pixels per CSS pixel this page should rasterise at, capped at 2.
+ *
+ * The name matters. `tools/build.mjs` bundles the sources into one classic
+ * `<script>`, so a top-level declaration here becomes a property of `window` --
+ * and this one was called `devicePixelRatio`, which replaced the built-in getter
+ * with the function. `Number(window.devicePixelRatio)` was then `Number(fn)` =
+ * NaN, the guard fell through to 1, and the whole artifact rasterised at one
+ * device pixel per CSS pixel on every screen in the world: soft hull, hairlines
+ * a third of the width a 3x phone can show, and no error anywhere to say so.
+ */
+function pixelRatio() {
   const raw = Number(window.devicePixelRatio);
-  return Math.min(raw > 0 ? raw : 1, 2);
+  return Number.isFinite(raw) && raw > 0 ? Math.min(raw, 2) : 1;
 }
 
 function updateBadge(frame) {

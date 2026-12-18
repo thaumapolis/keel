@@ -126,6 +126,40 @@ ok(capProbe.painted && capProbe.seaFrac > 0.01 && capProbe.hullFrac > 0.002,
   "artifact runs and paints with web storage denied (the capability a sandbox restricts)",
   JSON.stringify(capProbe));
 
+// ---- it must not have replaced the built-ins it reads ----------------------
+/*
+ * `tools/build.mjs` concatenates the modules into ONE classic script, so every
+ * top-level declaration becomes a property of `window`. One of them used to be
+ * called `devicePixelRatio`, which replaced the built-in getter with the function
+ * that was reading it: `Number(window.devicePixelRatio)` became NaN, the guard fell
+ * through to 1, and the artifact rasterised one device pixel per CSS pixel on every
+ * screen -- the waterplane outline a staircase, the marker dots squares, no error
+ * anywhere. Nothing in the model could see it and no assertion at DPR 1 can either,
+ * so this asks on a 2x screen, where the answer is visible in the buffer.
+ */
+const hidpiCtx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+const hidpiPage = await hidpiCtx.newPage();
+const hidpiErrors = [];
+hidpiPage.on("pageerror", (e) => hidpiErrors.push(e.message));
+await hidpiPage.goto("file://" + artifact, { waitUntil: "load" });
+await hidpiPage.waitForTimeout(800);
+const hidpi = await hidpiPage.evaluate(() => {
+  const cv = document.getElementById("view");
+  const rect = cv.getBoundingClientRect();
+  const builtins = { devicePixelRatio: "number", innerWidth: "number", innerHeight: "number",
+    screen: "object", history: "object", location: "object" };
+  const shadowed = Object.entries(builtins)
+    .filter(([name, type]) => typeof window[name] !== type)
+    .map(([name, type]) => `${name} is ${typeof window[name]}, expected ${type}`);
+  return { shadowed, ratio: cv.width / Math.max(1, rect.width) };
+});
+ok(hidpiErrors.length === 0, "no page error on a phone-sized 2x viewport", hidpiErrors.join("; "));
+ok(hidpi.shadowed.length === 0, "no window built-in is shadowed by a bundle global",
+  hidpi.shadowed.join("; "));
+ok(hidpi.ratio > 1.9, "the scene rasterises at device pixels on a 2x screen",
+  `buffer is ${hidpi.ratio.toFixed(2)}x the CSS box`);
+await hidpiCtx.close();
+
 await browser.close();
 
 if (failures > 0) { console.error(`\n${failures} browser check(s) FAILED`); process.exit(1); }
